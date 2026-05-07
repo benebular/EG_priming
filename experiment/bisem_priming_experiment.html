@@ -216,17 +216,18 @@ function shuffleNoConsecutive(arr, getKey){
 function nowMs(){ return performance.now(); }
 function sleep(ms){ return new Promise(resolve => setTimeout(resolve, ms)); }
 
-function getNextParticipantNumber(){
-  try{
-    const key = 'bisem_next_participant';
-    let next = parseInt(localStorage.getItem(key) || '1', 10);
-    if(Number.isNaN(next) || next < 1) next = 1;
-    const assigned = next;
-    localStorage.setItem(key, String(next + 1));
-    return assigned;
-  }catch(e){
-    return 1;
+function getRandomParticipantId(){
+  // Use a 9-digit random ID to avoid collisions across participants.
+  const min = 100000000;
+  const max = 999999999;
+
+  if(window.crypto && typeof window.crypto.getRandomValues === 'function'){
+    const values = new Uint32Array(1);
+    window.crypto.getRandomValues(values);
+    return min + (values[0] % (max - min + 1));
   }
+
+  return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 function show(id){ document.getElementById(id).classList.remove("hidden"); }
@@ -699,7 +700,7 @@ document.getElementById("splashBtn").onclick = async () => {
   btn.disabled = true;
   btn.textContent = "Loading trials...";
 
-  State.participantId = String(getNextParticipantNumber());
+  State.participantId = String(getRandomParticipantId());
   const ok = await loadAllTrials();
 
   btn.disabled = false;
